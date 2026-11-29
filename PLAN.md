@@ -91,11 +91,11 @@ Consequence — the project is **not** a correction. It is:
 | X3 + X4 + X5 | 1.1 |
 | figures + polish | 0.5 |
 | literature check + claim softening | 0.3 |
-| writing | **2.5 if one joint report (likely), 4.5 if two distinct reports (unverified — see `course-spec.md`)** |
-| **total** | **≈ 6.5 / 9** (one report) or **≈ 8.4 / 9** (two) |
+| writing | **2.5** — one joint report, submitted individually by both (**resolved 2026-11-29**) |
+| **total** | **≈ 6.5 / 9** |
 
-Slack is ~2.5 days under the one-report reading, ~0.6 under the two-report reading. **Until the TA answers, assume
-one report** and spend the recovered time on the X4 retry (bulk-dominated spectra, ~0.5 pd) rather than on cuts.
+Slack is ~2.5 days. The X4 retry has been done (see `altA-notes.md` §15) and is a negative result with a
+diagnosis; remaining slack should go to the report.
 
 ## 8. Schedule
 
@@ -111,7 +111,7 @@ one report** and spend the recovered time on the X4 retry (bulk-dominated spectr
 | Dec 6 | polish, reproducibility rerun from cached features | PDFs |
 | Dec 7 | submit | |
 
-## 9. Reports — format unresolved (see `course-spec.md`)
+## 9. Report — one joint document, submitted by both
 
 The panel's scheduling point: **Aman's report cannot be "empirics-forward" past required element 4**, so he is
 blocked on Sachin's derivation. Fix: one **shared `derivation.tex`** (theorem statements + proofs, usable verbatim

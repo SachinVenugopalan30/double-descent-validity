@@ -4,6 +4,7 @@ Everything a writer needs, in one place. If a number is not in this file, take i
 `research/altA-notes.md` — never from memory, never from `prototypes/`.
 
 Requirements are in `research/course-spec.md` (10–15 pages, seven graded elements, due 2026-12-07).
+**One joint report**, submitted individually by both team members — not two variants.
 
 ---
 
@@ -101,6 +102,11 @@ excess, BHX's printed `R` is total.
 Fig 3 does not exist — it was cut. Renumber if you prefer; do **not** add figures beyond these three plus any
 schematic you draw by hand.
 
+**X4 belongs in §5.4 as two paragraphs and one figure, not a section.** Write it as a negative result *with a
+diagnosis* (see `altA-notes.md` §15.2): the effective rank does not predict the transition here because (i) the
+interpolating-regime risk is dominated by the Σ-free bias term and (ii) `r_0` conflates a spread-out bulk with an
+effectively low-rank tail. Do not upgrade it into a claim.
+
 ---
 
 ## 5. Section plan against the graded elements
@@ -111,7 +117,7 @@ schematic you draw by hand.
 | 2 Introduction | §1 | 1.5 | phenomenon → the curve → our four questions → contributions list → motivation (practitioners replicate these plots) |
 | 3 Problem description | §2 | 2.0 | setup, risk convention, BHX Thm 1, γ-limit, and *precisely* what "trustworthy" means |
 | 4 Methodology | §3 | 3.5 | `derivation.tex` §A–F, much of it verbatim; then §4 = experimental protocol (features, targets, arms, estimator protocol, bootstrap) |
-| 5 Results | §5 | 4.0 | C1 → C3 → C4 → C4b, in that order; each with its figure; end with the elimination table |
+| 5 Results | §5 | 4.0 | C1 → C3 → C4 → C4b, each with its figure, ending with the elimination table; then §5.4 X4 as a short negative result |
 | 6 Conclusions/future work | §6 | 1.0 | verification+elimination summary; future work = mechanism, bulk-dominated X4, eigenlearning, other feature maps |
 | 7 References | §7 | 0.8 | from `research/bibliography.md` |
 

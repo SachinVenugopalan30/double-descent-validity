@@ -452,3 +452,45 @@ Aman can `\input` this verbatim. It is the item that was serial-blocking his rep
 - Do not claim the "20/n law" as empirical: it is `1/τ`.
 - Do not claim a mechanism for the real-feature failure: κ explains under a third.
 - Do not claim deep-network relevance: two maps, one dataset, linear/kernel regime.
+
+---
+
+# 15. X4, final — a negative result *with a diagnosis*
+
+Three constructions tried; none made Bartlett et al.'s effective-rank condition discriminate. The third attempt
+explains why, and that explanation is the deliverable.
+
+## 15.1 What was tried (`src/dd/exp4_bartlett.py`, Fig `results/fig4_bartlett.png`)
+
+| attempt | what varied | outcome |
+|---|---|---|
+| 1 | tail **exponent** α, tail mass fixed | `r_0` moved 29.5 → 321.8 with **no change** in the risk curve |
+| 2 | tail **mass** (0.01 → 100×), shape fixed, n=800 (=2D) | risk flat at 0.247–0.254 — and that equals the OLS value `σ²D/(n−D)`, i.e. **not in the interpolating regime** |
+| 3 | tail **mass** again, at n=200 (<D, genuinely interpolating) | risk flat at 0.476–0.496 across four orders of magnitude |
+
+Attempt 3's number is the giveaway: 0.48 ≈ `‖β‖²(p−n)/p = 1·(400−200)/400`. **The excess risk in the interpolating
+regime is dominated by the bias term, and that term is Σ-free** — exactly Lemma 1 of `report/shared/derivation.tex`.
+The tail therefore has almost nothing to act on.
+
+Also note the shape sweep does move the transition a lot — `n*` (first n where risk < half the null risk) is
+8, 8, 11, **660** for `r_0` = 12, 5.2, 2.5, 1.4 — but *non-monotonically in `r_0`*, because a very steep tail is
+effectively another spike rather than a spread-out bulk.
+
+## 15.2 What to write
+
+> The effective-rank condition does not, by itself, predict the benign-overfitting transition in these
+> constructions. Two reasons, both visible in our own data: (i) in the interpolating regime the excess risk is
+> dominated by the Σ-free bias term `‖β‖²(p−n)/p`, so the tail has little leverage; (ii) `r_0` conflates a
+> spread-out bulk (large `r_0`, benign immediately) with an effectively low-rank tail (small `r_0`, needs
+> `n ≫` its scale), and the two behave in opposite ways. Making the condition bite requires the **signal** to be
+> spread across the spectrum — a source condition — rather than confined to a spike of a few directions, which is
+> what every construction here assumed.
+
+That is a genuine negative result with an explanation, not an "inconclusive". Cost to do it properly next:
+~20 lines (draw `β_i ∝ λ_i^{1/2−δ}` so signal and spectrum overlap) — list as future work.
+
+## 15.3 Effect on the report
+
+X4 becomes a short subsection (§5.4) with one figure and one paragraph, not a section. It supports the paper's
+overall posture — *we tested the conditions, and reported honestly what did not work* — which is the same posture
+as the elimination experiment. Do **not** upgrade it to a claim.

@@ -1,77 +1,98 @@
-"""X4 -- do the observed benign-overfitting transition sit where Bartlett et al.'s condition says?
+"""X4 -- does Bartlett et al.'s effective-rank condition predict WHEN interpolation becomes benign?
 
-Bartlett, Long, Lugosi, Tsigler (2020): an interpolant generalises when the effective rank is small
-relative to n, i.e. r_k(Sigma) = (sum_{i>k} lam_i)^2 / sum_{i>k} lam_i^2  <<  n.
-We build spike+bulk spectra with a tunable tail, sweep n through the interpolation threshold, find the
-empirical n* where the interpolant finally beats the null model, and compare with the predicted r_0.
+Bartlett, Long, Lugosi & Tsigler (2020): the min-norm interpolant generalises when the tail of the
+spectrum is spread out relative to n, i.e. the effective rank
+
+    r_k(Sigma) = (sum_{i>k} lam_i)^2 / sum_{i>k} lam_i^2      (Bartlett et al. eq. for the tail)
+
+is small compared with n (and the tail's total mass is small).
+
+The first version of this experiment varied the tail *exponent* with the tail mass held fixed, and got
+identical risk curves -- because r_k is scale-invariant, and because a spike-dominated spectrum barely
+notices its tail. This version varies the tail *shape* while keeping its total mass a fixed multiple of
+the spike, so r_k spans two orders of magnitude, and then asks whether the n at which the interpolant
+starts to beat the null model tracks r_0.
 """
 import json, time
 import numpy as np, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-R2, S2, D = 1.0, 0.25, 600
+R2, S2, D, R_SPIKE = 1.0, 0.25, 400, 4
 
 
-def spectrum(alpha, bulk_mass=0.5, r=5, D=D):
-    """bulk_mass controls how much noise energy sits in the tail -- the quantity Bartlett's
-    condition is actually about. Varying the exponent alone does not change it, which is why the
-    first version could not discriminate."""
-    bulk = np.arange(1, D - r + 1) ** (-1.0 / alpha)
-    bulk = bulk / bulk.sum() * bulk_mass
-    return np.concatenate([np.ones(r), bulk])
+def spectrum(tail_exp, tail_mass=0.5, D=D, r=R_SPIKE):
+    """spike: r directions with lam=1. tail: (D-r) directions with lam ~ i^-(1+tail_exp),
+    rescaled so the tail's TOTAL mass is tail_mass (shape varies, mass does not)."""
+    idx = np.arange(1, D - r + 1)
+    tail = idx ** (-(1.0 + tail_exp)); tail = tail / tail.sum() * tail_mass
+    return np.concatenate([np.ones(r), tail])
 
 
-def eff_rank(ev, k=5):
-    tail = ev[k:]
-    return float(tail.sum() ** 2 / np.sum(tail ** 2))
+def eff_rank(ev, k=R_SPIKE):
+    t = ev[k:]
+    return float(t.sum() ** 2 / np.sum(t ** 2))
 
 
-def sweep(alpha, ns, r=5, bulk_mass=0.5, trials=40, rng=None):
+def risk(ev, n, trials=60, rng=None):
     rng = np.random.default_rng(0) if rng is None else rng
-    ev = spectrum(alpha, bulk_mass, r); s = np.sqrt(ev)
-    out = {}
-    for n in ns:
-        te = []
-        for _ in range(trials):
-            b = np.zeros(D); b[:r] = rng.normal(size=r); b *= np.sqrt(R2 / np.sum(b[:r] ** 2))
-            X = rng.normal(size=(n, D)) * s
-            y = X @ b + rng.normal(scale=np.sqrt(S2), size=n)
-            bh = (X.T @ np.linalg.solve(X @ X.T + 1e-10 * np.eye(n), y) if D > n
-                  else np.linalg.solve(X.T @ X + 1e-10 * np.eye(D), X.T @ y))
-            te.append(float(np.sum(ev * (bh - b) ** 2)))
-        out[n] = float(np.mean(te))
-    return out
+    s = np.sqrt(ev); out = np.empty(trials)
+    for t in range(trials):
+        b = np.zeros(D); b[:R_SPIKE] = rng.normal(size=R_SPIKE)
+        b *= np.sqrt(R2 / np.sum(b[:R_SPIKE] ** 2))
+        X = rng.normal(size=(n, D)) * s
+        y = X @ b + rng.normal(scale=np.sqrt(S2), size=n)
+        bh = (X.T @ np.linalg.solve(X @ X.T + 1e-12 * np.eye(n), y) if n < D
+              else np.linalg.solve(X.T @ X + 1e-12 * np.eye(D), X.T @ y))
+        out[t] = float(np.sum(ev * (bh - b) ** 2))
+    return float(np.mean(out))
 
 
 if __name__ == "__main__":
-    t0 = time.time(); rng = np.random.default_rng(1)
-    ns = [50, 100, 200, 400, 800, 1600, 3200]
+    t0 = time.time(); rng = np.random.default_rng(3)
+    ns = np.unique(np.round(np.logspace(np.log10(8), np.log10(6000), 22)).astype(int))
     rows = []
-    for alpha, bm in ((1.0, 0.01), (1.0, 0.1), (1.0, 0.5), (1.0, 2.0)):
-        ev = spectrum(alpha, bm); r0 = eff_rank(ev)
-        r = sweep(alpha, ns, bulk_mass=bm, rng=rng)
-        beat = [n for n in ns if n > D and r[n] < R2]        # interpolant beats null risk
-        peak = max(r, key=lambda k: r[k])
-        rows.append(dict(alpha=alpha, bulk_mass=bm, eff_rank=r0, peak_n=peak, peak_risk=r[peak],
-                         risk={str(k): v for k, v in r.items()},
-                         first_n_beating_null=beat[0] if beat else None))
-        print(f"bulk_mass={bm:5.2f}  r_0(Sigma)={r0:8.1f}  peak at n={peak:5d} "
-              f"(risk {r[peak]:8.2f})  first n>D beating null: {beat[0] if beat else '--'}")
-        for n in ns:
-            print(f"    n={n:5d}  risk={r[n]:9.3f}  {'< null' if r[n] < R2 else ''}")
-    json.dump(rows, open("results/table4_bartlett.json", "w"), indent=1)
-    fig, ax = plt.subplots(figsize=(6.2, 4.0))
-    for row, mk in zip(rows, "os^"):
+    print(f"{'tail_exp':>8} {'r_0(Sigma)':>11} {'n* (risk<0.5 null)':>20} {'n*/r_0':>8}")
+    for te in (0.2, 0.5, 1.0, 2.0):
+        ev = spectrum(te); r0 = eff_rank(ev)
+        rr = {int(n): risk(ev, int(n), rng=rng) for n in ns}
+        beat = [n for n in sorted(rr) if rr[n] < 0.5 * R2]
+        nstar = beat[0] if beat else None
+        rows.append(dict(tail_exp=te, eff_rank=r0, n_star=nstar, ratio=(nstar / r0) if nstar else None,
+                         risk={str(k): v for k, v in rr.items()}))
+        print(f"{te:8.2f} {r0:11.1f} {str(nstar):>20} {(nstar/r0 if nstar else float('nan')):8.2f}")
+    # --- second factor: hold the tail SHAPE and n fixed, vary the tail's MASS ---
+    print(f"\nsecond factor -- tail mass at fixed shape (exp 1.0) and n=200 < D (interpolating):")
+    n_fix = 200; mass_rows = []          # 200 < D: interpolating regime, where the tail can matter
+    print(f"{'tail_mass':>10} {'r_0(Sigma)':>11} {'risk':>9} {'benign?':>8}")
+    for tm in (0.01, 0.1, 1.0, 10.0, 100.0):
+        ev = spectrum(1.0, tail_mass=tm); r0 = eff_rank(ev)
+        rr = risk(ev, n_fix, rng=rng)
+        mass_rows.append(dict(tail_mass=tm, eff_rank=r0, n=n_fix, risk=rr, benign=bool(rr < 0.5*R2)))
+        print(f"{tm:10.2f} {r0:11.1f} {rr:9.3f} {str(rr < 0.5*R2):>8}")
+    json.dump(dict(shape=rows, mass=mass_rows), open("results/table4_bartlett.json", "w"), indent=1)
+
+    fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.2))
+    for row, mk in zip(rows, "os^D"):
         n = [int(k) for k in row["risk"]]; v = list(row["risk"].values())
-        ax.plot(n, v, mk + "-", ms=4,
-                label=f"bulk mass {row['bulk_mass']}, r₀={row['eff_rank']:.0f}")
-    ax.axhline(R2, color="grey", ls=":", lw=1, label="null risk")
-    ax.axvline(D, color="r", ls=":", lw=1, label="n = D")
-    ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlabel("n"); ax.set_ylabel("test risk of the interpolant")
-    ax.set_title("Benign overfitting as a function of tail heaviness", fontsize=9.5)
-    ax.legend(fontsize=7)
+        ax[0].plot(n, v, mk + "-", ms=4, lw=1,
+                   label=f"tail exp {row['tail_exp']}, $r_0$={row['eff_rank']:.0f}")
+        if row["n_star"]:
+            ax[0].plot([row["n_star"]], [0.5 * R2], mk, ms=11, mfc="none", mew=1.6, color="k")
+    ax[0].axhline(R2, color="grey", ls=":", lw=1, label="null risk")
+    ax[0].axhline(0.5 * R2, color="k", ls=":", lw=.8, label="half null")
+    ax[0].set_xscale("log"); ax[0].set_yscale("log")
+    ax[0].set_xlabel("n"); ax[0].set_ylabel("test risk of the interpolant")
+    ax[0].set_title("Benign overfitting vs sample size, by tail shape", fontsize=9.5)
+    ax[0].legend(fontsize=6)
+
+    m = [r["tail_mass"] for r in mass_rows]; rv = [r["risk"] for r in mass_rows]
+    ax[1].plot(m, rv, "o-", ms=6, color="C3")
+    ax[1].axhline(0.5 * R2, color="k", ls=":", lw=.8, label="half null (benign)")
+    ax[1].set_xscale("log"); ax[1].set_yscale("log")
+    ax[1].set_xlabel("tail total mass (shape and n fixed)")
+    ax[1].set_ylabel(f"test risk at n={n_fix}")
+    ax[1].set_title("Second factor: how much noise energy sits in the tail", fontsize=9.5)
+    ax[1].legend(fontsize=7)
     plt.tight_layout(); plt.savefig("results/fig4_bartlett.png", dpi=140); plt.close()
-    print("results/fig4_bartlett.png")
-    print(f"total {time.time()-t0:.0f}s")
+    print("results/fig4_bartlett.png"); print(f"total {time.time()-t0:.0f}s")

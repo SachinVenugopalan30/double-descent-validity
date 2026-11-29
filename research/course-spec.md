@@ -55,13 +55,9 @@ the study of potentially new ML algorithms.
 ## Constraints that follow
 
 - Deadline **2026-12-07**; today is 2026-11-28 → **9 calendar days**.
-- ⚠️ **AMBIGUOUS, not a requirement.** The guidelines say "Every student should submit his/her individual project
-  report even if he/she work with another student as a team" and "all the group members will receive the same grade
-  for the project". Two readings:
-  (a) **one joint report, individually submitted** ("individual" modifies *submission*; consistent with a shared
-  grade) — cheaper, likely;  (b) **two distinct reports** — costlier. *Earlier drafts of this file asserted (b) and
-  silently added "distinct documents", which is not in the guidelines. Do not treat (b) as settled. Ask the TA.*
-  Budget range: writing is 2.5 person-days under (a), 4.5 under (b).
+- ✅ **RESOLVED (team, 2026-11-29): one joint report.** Both students submit the *same* document individually.
+  The guidelines' "individual project report" is read as an individual *submission*, consistent with "all group
+  members will receive the same grade". Writing budget: **~2.5 person-days**, not 4.5. No per-student variants.
 - No stated requirement to submit source code (that rubric belongs to a different course's slide deck that was
   circulated, not to this course).
 - Grading is explicitly by the seven elements above.
