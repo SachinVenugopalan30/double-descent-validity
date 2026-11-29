@@ -1,0 +1,194 @@
+% ============================================================================
+%  derivation.tex -- SHARED APPENDIX for both individual reports.
+%  Compiled by Sachin; usable verbatim in either report (cite it as joint work).
+%
+%  Contents
+%    §A  Setup and notation
+%    §B  Theorem 1 (Belkin-Hsu-Xu 2020, restated)      -- cited, not ours
+%    §C  Lemma 1 (risk is independent of the SHAPE of Sigma below threshold)  -- ours
+%    §D  Corollary 1 (the gamma-limit understates by exactly 1/(n-p))         -- ours
+%    §E  Lemma 2 (which finite-n means actually exist)                        -- cited + ours
+%    §F  Protocol remark (mean vs median)                                     -- ours
+%    §G  What our experiments do and do not establish
+% ============================================================================
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Sigm}{\Sigma}
+
+\begin{document}
+\section*{Appendix: derivations}
+
+\subsection*{A. Setup}
+
+Features $x\in\mathbb{R}^p$ with $\E[x]=0$ and $\E[xx^\top]=\Sigm$, $\tr\Sigm=p$ (unit average variance).
+Response $y=x^\top\beta+\varepsilon$, $\E[\varepsilon^2]=\sigma^2$, $\varepsilon\perp x$, $\|\beta\|^2=r^2$.
+Training design $X\in\mathbb{R}^{n\times p}$ with i.i.d.\ rows, $y=X\beta+\varepsilon$.
+The \emph{excess risk} of an estimator $\hat\beta$ at a fresh test point with the same second moments is
+\begin{equation}\label{eq:risk}
+  R(\hat\beta)=\E\big[(x^\top\hat\beta-x^\top\beta)^2\big]=\E\big[(\hat\beta-\beta)^\top\Sigm(\hat\beta-\beta)\big].
+\end{equation}
+All risks below are excess risks. The widely plotted \emph{total} risk is $R+\sigma^2$; the two conventions
+differ by the irreducible $\sigma^2$ and both appear in the literature, so tables must say which is used.
+
+\subsection*{B. The exact finite-sample risk (published)}
+
+\begin{theorem}[Belkin, Hsu \& Xu 2020, \emph{Two models of double descent for weak features},
+  arXiv:1903.07571, Theorem~1; restated in our notation for $\Sigm=I$]
+\label{thm:bhx}
+For Gaussian features, the excess risk of the minimum-$\ell_2$-norm least-squares estimator is
+\begin{equation}\label{eq:bhx}
+R(p,n)=\begin{cases}
+  \sigma^2\dfrac{p}{n-p-1}, & p\le n-2,\\[2mm]
+  +\infty, & n-1\le p\le n+1,\\[2mm]
+  r^2\dfrac{p-n}{p}+\sigma^2\dfrac{n}{p-n-1}, & p\ge n+2 .
+\end{cases}
+\end{equation}
+\end{theorem}
+
+\noindent\emph{Status: this is not our result.} It is Theorem~1 of Belkin, Hsu and Xu \cite{bhx2020}, who also write the
+$+\infty$ window explicitly. Our contribution is the use we put it to (\S\S C--F) and the experiments.
+
+\begin{remark}[the $\gamma$-limit]
+Letting $p,n\to\infty$ with $p/n\to\gamma$ gives the curve normally drawn as ``double descent'',
+\begin{equation}\label{eq:gamma}
+R_\gamma=\begin{cases}\sigma^2\dfrac{\gamma}{1-\gamma}, & \gamma<1,\\[2mm]
+r^2\Big(1-\dfrac1\gamma\Big)+\dfrac{\sigma^2}{\gamma-1}, & \gamma>1,\end{cases}
+\end{equation}
+which diverges at $\gamma=1$. \S\S C--D explain exactly how \eqref{eq:gamma} and \eqref{eq:bhx} differ.
+\end{remark}
+
+\subsection*{C. Below threshold, the risk does not depend on the \emph{shape} of $\Sigm$}
+
+\begin{lemma}\label{lem:shape}
+Let $p\le n-2$, $X=Z\Sigm^{1/2}$ with $Z$ having i.i.d.\ standard normal entries, and $\tr\Sigm=p$. Then
+\[
+  R_{\mathrm{OLS}}=\frac{\sigma^2\,p}{n-p-1},
+\]
+independently of $\Sigm$.
+\end{lemma}
+
+\begin{proof}
+For $p\le n$ the minimum-norm estimator is OLS, $\hat\beta-\beta=(X^\top X)^{-1}X^\top\varepsilon$, so by
+\eqref{eq:risk}
+\[
+R=\sigma^2\,\E\tr\big(\Sigm (X^\top X)^{-1}\big).
+\]
+With $X=Z\Sigm^{1/2}$ we have $(X^\top X)^{-1}=\Sigm^{-1/2}(Z^\top Z)^{-1}\Sigm^{-1/2}$, hence
+$\tr(\Sigm(X^\top X)^{-1})=\tr\big((Z^\top Z)^{-1}\Sigm\big)$. $Z^\top Z\sim W_p(n,I)$, an inverse-Wishart
+with $n-p-1>0$ degrees of freedom, so $\E[(Z^\top Z)^{-1}]=I/(n-p-1)$ and
+\[
+R=\frac{\sigma^2\,\tr\Sigm}{n-p-1}=\frac{\sigma^2 p}{n-p-1}. \qedhere
+\]
+\end{proof}
+
+\begin{remark}[why this matters for experimental design]
+Lemma~\ref{lem:shape} says that below the interpolation threshold, changing the \emph{covariance spectrum}
+while holding $p$ and $\tr\Sigm$ fixed changes nothing. Consequently an experiment that varies
+``anisotropy'' below threshold measures a coordinate change, not a factor. This is exactly what our
+Gaussian-anisotropy control shows numerically ($+0.4\%$ on ResNet-50 features, $+4.5\%$ on raw pixels,
+against $+25\%$ and $+143\%$ for the real design). Any $2\times2$ that crosses ``Gaussian/real'' with
+``isotropic/anisotropic'' is therefore a $1\times2$ below threshold.
+\end{remark}
+
+\subsection*{D. The $\gamma$-limit understates the risk by exactly $1/|p-n|$}
+
+\begin{corollary}\label{cor:radius}
+For $p\le n-2$ the $\gamma$-limit \eqref{eq:gamma} is related to the exact value \eqref{eq:bhx} by
+\begin{equation}\label{eq:ratio}
+  \frac{R_\gamma}{R_{\text{exact}}}=\frac{n-p-1}{n-p}=1-\frac{1}{n-p}\,,
+\end{equation}
+so its relative error is exactly $1/(n-p)$. The same identity holds for the variance term when $p\ge n+2$:
+that term is $\sigma^2 n/(p-n)$ in \eqref{eq:gamma} versus $\sigma^2 n/(p-n-1)$ in \eqref{eq:bhx}.
+\end{corollary}
+
+\begin{proof}
+Immediate from substituting $p=\gamma n$ in \eqref{eq:gamma}: $\sigma^2\gamma/(1-\gamma)=\sigma^2p/(n-p)$
+and $\sigma^2/(\gamma-1)=\sigma^2n/(p-n)$; compare with \eqref{eq:bhx}.
+\end{proof}
+
+\begin{corollary}[validity radius]\label{cor:atol}
+The $\gamma$-limit is within relative tolerance $\tau$ if and only if $|p-n|\ge 1/\tau$. For $\tau=5\%$ this
+is $|p-n|\ge 20$, i.e.\ $|\gamma-1|\gtrsim 20/n$.
+\end{corollary}
+
+\begin{remark}
+Corollary~\ref{cor:atol} is an \emph{identity, not an empirical law}: the ``$\approx 20$'' we observe is
+$1/\tau$ by construction. What is worth reporting is not the number but that the exact form and the limit
+differ by a factor with a clean closed form, and that the discrepancy lives in a window of constant width in
+$p-n$ --- so it vanishes in $\gamma$ as $n$ grows, which is why large-$n$ experiments look smoother.
+\end{remark}
+
+\subsection*{E. Which finite-\(n\) means actually exist}
+
+\begin{lemma}\label{lem:exist}
+Write $d$ for the dimension and $\nu$ for the degrees of freedom of the inverse-Wishart matrix appearing in
+the variance term. $\E\tr\big(W^{-1}\big)$ is finite iff $\nu-d-1>0$, and its elementwise variance is finite
+iff $\nu-d-1>2$. Applying this below threshold ($d=p$, $\nu=n$) and above ($d=n$, $\nu=p$):
+\begin{itemize}\itemsep2pt
+  \item $p\le n-2$: the mean exists; the standard error exists iff $p\le n-4$;
+  \item $p\ge n+2$: the mean exists; the standard error exists iff $p\ge n+4$;
+  \item $p\in\{n-1,\,n,\,n+1\}$: the mean is $+\infty$.
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+Standard inverse-Wishart moments: $\E[W^{-1}]=\Psi/(\nu-d-1)$ and
+$\operatorname{Var}$ is finite iff $\nu-d-1>2$. Substituting the two cases gives the stated windows.
+\end{proof}
+
+\begin{remark}
+Lemma~\ref{lem:exist} has a practical consequence that the literature states but does not usually act on:
+a finite-sample estimate of the ``peak height'' of a double-descent curve is an average of a random variable
+whose mean is $+\infty$ on a three-point window, and whose standard error does not exist on a wider one. Such
+a number is a property of the random seed, not of the estimator. In our runs at $n=100$ the sample mean at
+$p=n$ was $2.96\times10^5$ with a maximum of $4.9\times10^8$, while the median was $56.2$.
+\end{remark}
+
+\subsection*{F. Protocol we adopt}
+
+\begin{enumerate}\itemsep2pt
+  \item Report a \textbf{mean and standard error only where Lemma~\ref{lem:exist} guarantees they exist}
+    ($p\le n-4$ or $p\ge n+4$).
+  \item Elsewhere report the \textbf{median with 5th/95th percentiles}, and mark the cell as having no
+    finite mean. The median exists on the whole range and is what Figure~1 plots near the threshold.
+  \item Where a finite-$\lambda$ reference is wanted, use \textbf{ridge ($\lambda>0$)}: its risk is finite
+    everywhere and the ridgeless curve is its $\lambda\to0$ limit, so nothing is lost by regularising for the
+    purpose of drawing a curve.
+  \item State the risk convention (excess vs total, \S A) on every table.
+\end{enumerate}
+
+\subsection*{G. What our experiments establish, and what they do not}
+
+\emph{Established.} (i) The exact form \eqref{eq:bhx} agrees with Monte Carlo to $0.0$--$2.0\%$ wherever the
+second moment exists, while the $\gamma$-limit errs by up to $22\%$ in the same cells.
+(ii) On real CIFAR-10 feature maps (raw pixels and ResNet-50) the exact isotropic form errs by $+25\%$ and
+$+143\%$ in median at $n=400$, with cluster-bootstrap 95\% intervals $[+15\%,+40\%]$ and $[+101\%,+207\%]$.
+(iii) Two natural explanations are \emph{excluded} by matched controls: preserving every coordinate's marginal
+distribution while destroying cross-coordinate dependence removes the discrepancy ($-1.2\%$ on ResNet-50), and
+Gaussian designs with the real covariance spectrum show no discrepancy ($+0.4\%$). Hence neither marginal
+heavy-tailedness nor the covariance spectrum is responsible.
+
+\emph{Not established.} We do \emph{not} know the mechanism. The natural candidate --- realised Gram
+conditioning, $\kappa=\E\tr((X^\top X)^{-1})/[p/(n-p-1)]$ --- is correlated with the gap but predicts under a
+third of it (correlation $+0.26$, slope $0.27$ across 160 configurations). We report the elimination and leave
+the mechanism open. We also do not claim the formula's failure is specific to neural features; we tested two
+maps on one dataset.
+
+\begin{thebibliography}{9}
+\bibitem[BLLT20]{bartlett2020} P.~L. Bartlett, P.~M. Long, G.~Lugosi, A.~Tsigler.
+  \emph{Benign overfitting in linear regression}. PNAS 117(48), 2020. arXiv:1906.11300.
+\bibitem[BHSX20]{bhx2020} M.~Belkin, D.~Hsu, J.~Xu.
+  \emph{Two models of double descent for weak features}. SIAM J.~Math.~Data Sci., 2020. arXiv:1903.07571.
+\bibitem[HMRT22]{hastie2022} T.~Hastie, A.~Montanari, S.~Rosset, R.~J. Tibshirani.
+  \emph{Surprises in high-dimensional ridgeless least squares interpolation}. Ann.~Statist.\ 50(2), 2022.
+  arXiv:1903.08560.
+\end{thebibliography}
+
+\end{document}

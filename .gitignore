@@ -1,0 +1,20 @@
+# --- large / regenerable ---
+# CIFAR-10 (~340 MB): re-downloaded by src/dd/features.py on first run
+data/
+# 165 MB feature cache: rebuilt on first run (~2 min)
+results/features.npz
+
+# --- build artefacts ---
+*.aux
+*.log
+*.out
+*.synctex.gz
+
+# --- environment ---
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# --- unrelated material, kept out of this repo ---
+List-Of-Possible-Projects.pdf
